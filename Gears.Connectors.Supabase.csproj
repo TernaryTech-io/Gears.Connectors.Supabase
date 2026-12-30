@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Supabase connector: a project's Postgres as an External Data Source, and nodes that read and
+    write its tables and call its functions through its REST API. It isn't shipped with Gears: it's
+    published as a package, and an admin installs it (Administration > Connectors). It talks to the
+    REST API through ConnectorHttp, with no Supabase SDK.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Gears.Connectors.Supabase</RootNamespace>
+    <Description>The Gears Supabase connector: a Supabase project's tables as an External Data Source, and pickers and nodes for its rows and functions. Install it in Gears from Administration › Settings › Connectors.</Description>
+    <PackageTags>gears;gears-connector;supabase;postgres</PackageTags>
+    <!-- The tests are a project of their own, below this one. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Gears.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Gears.Connectors.Supabase.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md;LICENSE" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+</Project>
