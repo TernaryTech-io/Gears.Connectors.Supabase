@@ -141,14 +141,73 @@ public class SupabaseTests
     }
 
     [Fact]
+    public async Task TheDirectConnectionString_IsSignedInToAsItIs()
+    {
+        var connection = await Connect(new SupabaseLocation { Pooler = "postgresql://postgres:[YOUR-PASSWORD]@db.fakeproject.supabase.co:5432/postgres" });
+
+        Assert.Equal(("db.fakeproject.supabase.co", "postgres", "Require"), (connection["Host"], connection["Username"], connection["SSL Mode"]));
+    }
+
+    [Fact]
     public async Task WhatCantConnect_SaysWhy()
     {
-        var host = await Assert.ThrowsAsync<GearsException>(() => Connect(new(), "https://supabase.example.com"));
+        var host = await Assert.ThrowsAsync<GearsException>(() => Connect(new(), "https://db.fakeproject.supabase.co"));
+        var dashboard = await Assert.ThrowsAsync<GearsException>(() => Connect(new(), "https://supabase.com/dashboard"));
         var pooler = await Assert.ThrowsAsync<GearsException>(() => Connect(new() { Pooler = "eu-west-1" }));
 
-        Assert.StartsWith("supabase.example.com isn't a project on supabase.co", host.Message);
+        Assert.StartsWith("db.fakeproject.supabase.co isn't a project's URL", host.Message);
+        Assert.StartsWith("supabase.com isn't a project's URL", dashboard.Message);
         Assert.StartsWith("The session pooler host looks like", pooler.Message);
     }
+
+    [Theory]
+    // Nothing given: the Project URL's host, without the API's port.
+    [InlineData("", "", "supabase.example.com", "5432", "postgres")]
+    [InlineData("", "postgres.your-tenant-id", "supabase.example.com", "5432", "postgres.your-tenant-id")]
+    [InlineData("10.0.0.5", "", "10.0.0.5", "5432", "postgres")]
+    [InlineData(" db.lan:5433 ", "reader", "db.lan", "5433", "reader")]
+    [InlineData("supabase-pooler", "", "supabase-pooler", "5432", "postgres")]
+    [InlineData("[fd00::5]:5433", "", "fd00::5", "5433", "postgres")]
+    [InlineData("fd00::5", "", "fd00::5", "5432", "postgres")]
+    [InlineData("http://10.0.0.5:8000", "", "10.0.0.5", "5432", "postgres")]
+    // A connection string, whose user is taken unless one is set.
+    [InlineData("postgres://postgres.your-tenant-id:p@ss/w:rd@10.0.0.5:6000/postgres?sslmode=disable", "", "10.0.0.5", "6000", "postgres.your-tenant-id")]
+    [InlineData("postgresql://postgres.your-tenant-id@db.lan/postgres", "reader.your-tenant-id", "db.lan", "5432", "reader.your-tenant-id")]
+    [InlineData("Host=10.0.0.5;Port=5433;Database=postgres;Username=postgres.your-tenant-id;Password=x", "", "10.0.0.5", "5433", "postgres.your-tenant-id")]
+    public async Task ASupabaseSomeoneHosts_IsConnectedToAsItsSet(string server, string user, string host, string port, string signsIn)
+    {
+        var connection = await Connect(new SupabaseLocation { Pooler = server, User = user }, "https://supabase.example.com:8443");
+
+        Assert.Equal((host, port, signsIn), (connection["Host"], connection["Port"], connection["Username"]));
+        // The credential's password, never the pasted one.
+        Assert.Equal("p;w=1", connection["Password"]);
+        Assert.Equal("Prefer", connection["SSL Mode"]);
+    }
+
+    [Fact]
+    public async Task ASupabaseSomeoneHosts_CanBeMadeToEncrypt()
+        => Assert.Equal("Require", (await Connect(new SupabaseLocation { RequireEncryption = true }, "https://supabase.example.com"))["SSL Mode"]);
+
+    [Fact]
+    public async Task AProjectWithItsOwnDomain_ConnectsThroughSupabasesPooler()
+    {
+        const string url = "https://api.example.com", pooler = "aws-0-eu-west-1.pooler.supabase.com";
+
+        var connection = await Connect(new SupabaseLocation { Pooler = $"postgresql://postgres.fakeproject:x@{pooler}:6543/postgres" }, url);
+        var unnamed = await Assert.ThrowsAsync<GearsException>(() => Connect(new SupabaseLocation { Pooler = pooler }, url));
+
+        Assert.Equal((pooler, "5432", "postgres.fakeproject", "Require"), (connection["Host"], connection["Port"], connection["Username"], connection["SSL Mode"]));
+        Assert.Contains("postgres.abcdefghijklmnop", unnamed.Message);
+    }
+
+    [Theory]
+    [InlineData("db.lan:port")]
+    [InlineData("db.lan:70000")]
+    [InlineData("not a host")]
+    [InlineData("Port=5432")]
+    public async Task AHostThatCantBeRead_IsSaidSo(string server)
+        => Assert.StartsWith("The database host can't be read", (await Assert.ThrowsAsync<GearsException>(
+            () => Connect(new SupabaseLocation { Pooler = server }, "https://supabase.example.com"))).Message);
     #endregion
 
     #region Nodes

@@ -15,24 +15,24 @@ public sealed class SupabaseCredentials
     public const string Shape = "supabase-project";
 
     /// <summary>The project's address.</summary>
-    [Required, Display(Name = "Project URL", Description = "https://abcdefghijklmnop.supabase.co, from the project's Connect dialog.")]
+    [Required, Display(Name = "Project URL", Description = "https://abcdefghijklmnop.supabase.co, from the project's Connect dialog, or the address of a Supabase you host.")]
     public string Url { get; set; } = "";
 
     /// <summary>A secret API key, or the older service_role one.</summary>
     [Display(Name = "Secret key", Description = "For nodes."),
-     CredentialField(Secret = true, Help = "In the Supabase dashboard: Project Settings › API Keys. A secret key (sb_secret_…), or the older service_role key, reads and writes every row, past the tables' row level security. A publishable key works too, for the rows your policies let everyone at.")]
+     CredentialField(Secret = true, Help = "In the Supabase dashboard: Project Settings › API Keys. A secret key (sb_secret_…), or the older service_role key, reads and writes every row, past the tables' row level security. A publishable key works too, for the rows your policies let everyone at. On a Supabase you host: SERVICE_ROLE_KEY in its .env file.")]
     public string Key { get; set; } = "";
 
     /// <summary>The database's password.</summary>
     [Display(Name = "Database password", Description = "For an External Data Source."),
-     CredentialField(Secret = true, Help = "The one given when the project was made. It can be reset in the Supabase dashboard, under Database › Settings.")]
+     CredentialField(Secret = true, Help = "The one given when the project was made. It can be reset in the Supabase dashboard, under Database › Settings. On a Supabase you host: POSTGRES_PASSWORD in its .env file.")]
     public string DatabasePassword { get; set; } = "";
 
     /// <summary>The project's address, checked, ending in a slash.</summary>
     /// <exception cref="GearsException">It isn't one.</exception>
     public Uri Address()
         => Uri.TryCreate(Url.Trim(), UriKind.Absolute, out var url) && url.Scheme is "https" or "http" ? new Uri(url.GetLeftPart(UriPartial.Authority) + "/")
-            : throw new GearsException(GearsError.Validation, string.IsNullOrWhiteSpace(Url) ? "The credential has no project URL." : $"{Url} isn't a project's URL: it looks like https://abcdefghijklmnop.supabase.co.");
+            : throw new GearsException(GearsError.Validation, string.IsNullOrWhiteSpace(Url) ? "The credential has no project URL." : $"{Url} isn't a project's URL: it looks like https://abcdefghijklmnop.supabase.co, or the address of a Supabase you host.");
 }
 
 /// <summary>

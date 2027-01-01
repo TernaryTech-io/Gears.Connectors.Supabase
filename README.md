@@ -18,7 +18,7 @@ Add one to the project's Vault:
 
 | Credential | Description |
 | --- | --- |
-| **Supabase project** | The project's URL, with a secret API key for the nodes, its database password for the data source, or both. |
+| **Supabase project** | The project's URL, on supabase.co or a Supabase you host, with a secret API key for the nodes, its database password for the data source, or both. |
 
 A secret key (`sb_secret_…`), or the older `service_role` key, reads and writes every row, past the tables' row level security.
 A publishable key works in the nodes too, for the rows your policies let everyone at, but it can't fill the pickers.
@@ -28,10 +28,21 @@ A publishable key works in the nodes too, for the rows your policies let everyon
 The data source connects to the project's Postgres database, so queries, joins and transactions work as they do on any Postgres.
 It doesn't use the REST API, and row level security doesn't apply to the `postgres` user.
 
-Give the **Session pooler host** from the project's Connect dialog (`aws-0-eu-west-1.pooler.supabase.com`), or paste its whole
-connection string. Without it, Gears connects to the database directly, which needs IPv6 or Supabase's IPv4 add-on.
+### On supabase.co
 
-For a Supabase you host yourself, add its database as an external PostgreSQL database instead. The nodes work with either.
+For **Database host**, give the Session pooler's host from the project's Connect dialog (`aws-0-eu-west-1.pooler.supabase.com`),
+or paste its whole connection string. Without it, Gears connects to the database directly, which needs IPv6 or Supabase's IPv4 add-on.
+
+### On a Supabase you host
+
+| Setting | What to give |
+| --- | --- |
+| **Database host** | The server the database answers on, with its port if that isn't 5432: `10.0.0.5:5433`. Empty uses the Project URL's host. A proxy or tunnel in front of the Project URL usually passes on only web traffic, so give the server's own address then. |
+| **User** | `postgres.` and the `POOLER_TENANT_ID` in Supabase's `.env` file (`postgres.your-tenant-id`) for the pooler its Docker setup comes with. `postgres` alone if you connect to the database itself. |
+| **Require encryption** | On, if you've set up SSL for the database. Off, the connection is encrypted only if the server offers it, so keep it to a network you trust. |
+
+The credential's database password is `POSTGRES_PASSWORD` in the same `.env` file. Use the pooler's session port (5432), not its
+transaction port (6543), and make sure Gears' server can reach it.
 
 ## Pipeline nodes
 
